@@ -1,4 +1,7 @@
+import os
+import tempfile
 import unittest
+from unittest import mock
 
 import evidence_brief as eb
 
@@ -64,6 +67,23 @@ class CitationTests(unittest.TestCase):
     def test_clean_answer(self):
         check = eb.check_citations("Fine [PMID:1].", ["1"])
         self.assertEqual(check["unknown"], [])
+
+
+class DotenvTests(unittest.TestCase):
+    def test_loads_values_without_overriding_environment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, ".env")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("# comment\nXAI_API_KEY='from-file'\nexport XAI_MODEL=grok-test\nNCBI_EMAIL=\nEXISTING=from-file\n")
+            with mock.patch.dict(os.environ, {"EXISTING": "from-env"}, clear=True):
+                eb.load_dotenv(path)
+                self.assertEqual(os.environ["XAI_API_KEY"], "from-file")
+                self.assertEqual(os.environ["XAI_MODEL"], "grok-test")
+                self.assertEqual(os.environ["EXISTING"], "from-env")
+                self.assertNotIn("NCBI_EMAIL", os.environ)
+
+    def test_missing_file_is_ignored(self):
+        eb.load_dotenv("/nonexistent/.env")
 
 
 if __name__ == "__main__":

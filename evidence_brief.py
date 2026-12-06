@@ -3,7 +3,7 @@
 grok-evidence-brief: answer a biomedical question from PubMed abstracts using Grok,
 with every claim tied to a PMID and an automatic check that no citation was invented.
 
-Standard library only. Requires the XAI_API_KEY environment variable.
+Standard library only. Requires XAI_API_KEY, set in the environment or in a .env file.
 """
 from __future__ import annotations
 
@@ -38,6 +38,29 @@ LANG_HINT = {
 }
 
 PMID_PATTERN = re.compile(r"PMID:\s*(\d+)")
+
+
+def load_dotenv(path: str = ".env") -> None:
+    """Read KEY=VALUE lines from a .env file into os.environ.
+
+    Variables already set in the environment win. Missing file is fine.
+    """
+    if not os.path.isfile(path):
+        return
+    with open(path, encoding="utf-8") as fh:
+        for raw in fh:
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key = key.strip()
+            if key.startswith("export "):
+                key = key[len("export "):].strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            if key and value and key not in os.environ:
+                os.environ[key] = value
 
 
 def _get(url: str, params: dict) -> bytes:
@@ -104,7 +127,7 @@ def build_context(articles: list[dict]) -> str:
 def ask_grok(question: str, context: str, model: str, lang: str) -> str:
     api_key = os.environ.get("XAI_API_KEY")
     if not api_key:
-        sys.exit("Set the XAI_API_KEY environment variable (see .env.example).")
+        sys.exit("Set XAI_API_KEY in your environment or in a .env file (see .env.example).")
     body = {
         "model": model,
         "input": [
@@ -146,6 +169,7 @@ def check_citations(answer: str, known_pmids: list[str]) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_dotenv()
     p = argparse.ArgumentParser(description="Evidence brief from PubMed, written by Grok, with citation checks.")
     p.add_argument("question", help="Your question, in plain language")
     p.add_argument("--query", help="PubMed search query (defaults to the question)")
