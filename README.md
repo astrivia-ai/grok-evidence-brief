@@ -19,7 +19,7 @@ Early stage. The code is covered by offline tests (PubMed parsing, reading the x
 
 ## Quick start
 
-Python 3.9+ and no extra packages.
+Python 3.10+ and no extra packages.
 
 ```bash
 git clone https://github.com/astrivia-ai/grok-evidence-brief.git
